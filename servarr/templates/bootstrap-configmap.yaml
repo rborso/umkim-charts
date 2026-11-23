@@ -9,11 +9,17 @@ data:
   DEFAULT_MEDIA_LANGUAGE: {{ .Values.bootstrap.mediaLanguage | default "en" | quote }}
   DEFAULT_QUALITY_CUTOFF: {{ .Values.bootstrap.qualityCutoff | default "720p" | quote }}
   JELLYFIN_LANGUAGE: {{ .Values.bootstrap.mediaLanguage | default "en" | quote }}
+  {{- /*
+    hasKey, not `default`: sprig's `default` treats an explicit `false` as
+    empty, so `dontCountSlowTorrents: false` would silently render "true" and
+    the operator's choice would be lost. The same applies to an explicit 0,
+    which is refused by the console but must not be rewritten here either.
+  */}}
   {{- $qbt := .Values.bootstrap.qbittorrentLimits | default dict }}
-  QBITTORRENT_MAX_ACTIVE_TORRENTS: {{ $qbt.maxActiveTorrents | default 300 | quote }}
-  QBITTORRENT_MAX_ACTIVE_DOWNLOADS: {{ $qbt.maxActiveDownloads | default 100 | quote }}
-  QBITTORRENT_MAX_ACTIVE_UPLOADS: {{ $qbt.maxActiveUploads | default 100 | quote }}
-  QBITTORRENT_DONT_COUNT_SLOW_TORRENTS: {{ $qbt.dontCountSlowTorrents | default true | quote }}
+  QBITTORRENT_MAX_ACTIVE_TORRENTS: {{ if hasKey $qbt "maxActiveTorrents" }}{{ $qbt.maxActiveTorrents | quote }}{{ else }}"300"{{ end }}
+  QBITTORRENT_MAX_ACTIVE_DOWNLOADS: {{ if hasKey $qbt "maxActiveDownloads" }}{{ $qbt.maxActiveDownloads | quote }}{{ else }}"100"{{ end }}
+  QBITTORRENT_MAX_ACTIVE_UPLOADS: {{ if hasKey $qbt "maxActiveUploads" }}{{ $qbt.maxActiveUploads | quote }}{{ else }}"100"{{ end }}
+  QBITTORRENT_DONT_COUNT_SLOW_TORRENTS: {{ if hasKey $qbt "dontCountSlowTorrents" }}{{ $qbt.dontCountSlowTorrents | quote }}{{ else }}"true"{{ end }}
   {{- /*
     The bootstrap image enables every component by default, so a component this
     chart does not ship must be stated as "false" or the bootstrap waits for a
