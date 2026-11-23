@@ -70,6 +70,17 @@ bootstrap:
   seerrAutoApprove: true
   # Jellyfin library scan interval in minutes (default Jellyfin is 12 hours).
   jellyfinLibraryScanMinutes: 15
+  # qBittorrent connection limits, applied by the bootstrap through
+  # /api/v2/app/setPreferences. The defaults are deliberately generous: a small
+  # active limit lets a few dead torrents (no seeders) hold every slot, and new
+  # requests then sit at "queued" for ever. Raise maxActiveTorrents for a larger
+  # library; lower it only on a metered link.
+  qbittorrentLimits:
+    maxActiveTorrents: 300
+    maxActiveDownloads: 100
+    maxActiveUploads: 100
+    # Do not let a stalled torrent occupy an active slot.
+    dontCountSlowTorrents: true
   backoffLimit: 2
   activeDeadlineSeconds: 1800
   # Images for the per-app initContainers: one seeds config.xml with the

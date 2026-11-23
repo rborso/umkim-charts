@@ -9,6 +9,11 @@ data:
   DEFAULT_MEDIA_LANGUAGE: {{ .Values.bootstrap.mediaLanguage | default "en" | quote }}
   DEFAULT_QUALITY_CUTOFF: {{ .Values.bootstrap.qualityCutoff | default "720p" | quote }}
   JELLYFIN_LANGUAGE: {{ .Values.bootstrap.mediaLanguage | default "en" | quote }}
+  {{- $qbt := .Values.bootstrap.qbittorrentLimits | default dict }}
+  QBITTORRENT_MAX_ACTIVE_TORRENTS: {{ $qbt.maxActiveTorrents | default 300 | quote }}
+  QBITTORRENT_MAX_ACTIVE_DOWNLOADS: {{ $qbt.maxActiveDownloads | default 100 | quote }}
+  QBITTORRENT_MAX_ACTIVE_UPLOADS: {{ $qbt.maxActiveUploads | default 100 | quote }}
+  QBITTORRENT_DONT_COUNT_SLOW_TORRENTS: {{ $qbt.dontCountSlowTorrents | default true | quote }}
   {{- /*
     The bootstrap image enables every component by default, so a component this
     chart does not ship must be stated as "false" or the bootstrap waits for a
