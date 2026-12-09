@@ -15,7 +15,7 @@ namespaceOverride: ""
 # Open WebUI: the chat front end.
 webui:
   enabled: true
-  image: ghcr.io/open-webui/open-webui:v0.13.4
+  image: ghcr.io/open-webui/open-webui:v0.14.0
   imagePullPolicy: IfNotPresent
   # New users land here. "pending" would need an admin to approve every
   # directory user, which a single-tenant install does not want.
@@ -86,15 +86,17 @@ litellm:
   enabled: true
   # Pinned to a stable release tag, never :latest or :main. session_affinity is
   # in this line, and a moving tag would mean the behaviour that was tested is
-  # not the behaviour an install gets. (The plan expected 1.100, which the
-  # project never published; 1.83.7 is current stable and does have it.)
-  image: ghcr.io/berriai/litellm:main-v1.83.7-stable
+  # not the behaviour an install gets. 1.113.0 is the current stable release
+  # (the image uses the plain vX.Y.Z tag, not the older main-vX-stable form).
+  image: ghcr.io/berriai/litellm:v1.113.0
   imagePullPolicy: IfNotPresent
   servicePort: 4000
   masterKey: ""
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 1Gi }
+    requests: { cpu: 100m, memory: 512Mi }
+    # 1.113.0 keeps a larger model-info cache than 1.83.7; 1 Gi OOM-kills it
+    # under the /v1/models refresh (observed at ~890 Mi with a restart).
+    limits: { memory: 2Gi }
   routing:
     # simple-shuffle is what upstream recommends for production.
     strategy: simple-shuffle
@@ -112,7 +114,7 @@ litellm:
   # the router's own cache. Turn it on for more than one replica.
   redis:
     enabled: false
-    image: docker.io/library/redis:7.4.1-alpine
+    image: docker.io/library/redis:8.12.2-alpine
     persistence:
       size: 1Gi
       storageClass: ""
@@ -125,14 +127,14 @@ backends:
     # CPU build. The CUDA variant is a different tag and is part of the GPU
     # opt-in: the CPU build has no CUDA support, so requesting a GPU with it
     # would schedule a pod that cannot use the card.
-    image: ghcr.io/ggml-org/llama.cpp:server
+    image: ghcr.io/ggml-org/llama.cpp:server-b10088
     imagePullPolicy: IfNotPresent
     # GPU opt-in per backend. Off means CPU-only with NO device resource, which
     # must keep working on a cluster with no driver and no device plugin.
     gpu:
       enabled: false
       # The CUDA image, used only when gpu.enabled is set.
-      image: ghcr.io/ggml-org/llama.cpp:server-cuda
+      image: ghcr.io/ggml-org/llama.cpp:server-cuda-b10088
       count: 1
       # layer (default, pipeline-parallel, tolerant of a slow interconnect) or
       # tensor (experimental; splits weights AND KV, needs a fast interconnect).

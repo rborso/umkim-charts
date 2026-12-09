@@ -2,7 +2,7 @@ namespaceOverride: ""
 
 # linuxserver image: nginx + php-fpm, listens on 80, and its entrypoint runs
 # Laravel's migrations on start.
-image: docker.io/linuxserver/bookstack:26.09.3
+image: docker.io/linuxserver/bookstack:26.12.20261208
 imagePullPolicy: IfNotPresent
 timezone: "UTC"
 
@@ -38,7 +38,7 @@ persistence:
     storageClass: ""
 
 database:
-  image: docker.io/library/mariadb:11.4
+  image: docker.io/library/mariadb:11.8.10
   imagePullPolicy: IfNotPresent
   name: bookstack
   username: bookstack

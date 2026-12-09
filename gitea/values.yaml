@@ -75,7 +75,7 @@ gitea:
     limits: { memory: 1Gi }
 
 postgres:
-  image: docker.io/library/postgres:18.6
+  image: docker.io/library/postgres:18.7
   imagePullPolicy: IfNotPresent
   database: gitea
   username: gitea
@@ -90,7 +90,7 @@ postgres:
 
 redis:
   enabled: true
-  image: docker.io/valkey/valkey:9.1.3-alpine
+  image: docker.io/valkey/valkey:9.2.2-alpine
   imagePullPolicy: IfNotPresent
   resources:
     requests: { cpu: 20m, memory: 64Mi }

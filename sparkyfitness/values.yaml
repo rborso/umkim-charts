@@ -10,7 +10,7 @@ imagePullPolicy: IfNotPresent
 timezone: "UTC"
 
 frontend:
-  image: ghcr.io/codewithcj/sparkyfitness-frontend:v1.12.1
+  image: ghcr.io/codewithcj/sparkyfitness-frontend:v1.13.2
   port: 80
   rateLimit: "5r/s"
   resources:
@@ -18,7 +18,7 @@ frontend:
     limits: { memory: 256Mi }
 
 server:
-  image: ghcr.io/codewithcj/sparkyfitness-server:v1.12.1
+  image: ghcr.io/codewithcj/sparkyfitness-server:v1.13.2
   port: 3010
   logLevel: "info"
   # SparkyFitness creates a normal account for an OIDC user on first login, but
@@ -51,7 +51,7 @@ persistence:
     storageClass: ""
 
 postgres:
-  image: docker.io/library/postgres:18.6
+  image: docker.io/library/postgres:18.7
   imagePullPolicy: IfNotPresent
   database: sparkyfitness
   username: sparky_admin
@@ -84,7 +84,7 @@ oidc:
 
 bootstrap:
   enabled: true
-  image: docker.io/library/alpine:3.24.3
+  image: docker.io/library/alpine:3.24.4
   hookDeletePolicy: before-hook-creation
 
 # Optional post-install readiness check for a Mealie instance in this cluster.

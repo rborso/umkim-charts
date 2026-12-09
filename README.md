@@ -17,16 +17,20 @@ provenance, it is not a fetch URL.
 
 | Directory | Chart | Chart version | App version | Upstream application |
 |---|---|---|---|---|
-| `actualbudget/` | `actualbudget` | `0.1.2` | `26.11.0` | Actual Budget, SQLite |
-| `gitea/` | `gitea` | `0.1.21` | `28.3.0` | Gitea, PostgreSQL, Valkey |
-| `immich/` | `immich` | `0.1.11` | `3.3.5` | Immich, vectorchord PostgreSQL, Valkey |
-| `homebox/` | `homebox` | `0.1.1` | `0.27.1` | HomeBox, SQLite |
-| `nextcloud/` | `nextcloud` | `0.1.20` | `35.0.2` | Nextcloud, PostgreSQL, Valkey, Collabora |
-| `mealie/` | `mealie` | `0.1.4` | `3.30.0` | Mealie, PostgreSQL |
-| `sparkyfitness/` | `sparkyfitness` | `0.1.1` | `1.11.0` | SparkyFitness (source-available, non-commercial), PostgreSQL |
-| `paperless/` | `paperless` | `0.1.13` | `3.4.1` | Paperless-ngx, PostgreSQL, Valkey |
-| `servarr/` | `servarr` | `0.3.3` | `1.0.0` | Seerr, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, FlareSolverr |
-| `vaultwarden/` | `vaultwarden` | `0.1.2` | `1.37.5` | Vaultwarden (Bitwarden-compatible password manager), SQLite |
+| `actualbudget/` | `actualbudget` | 0.1.4 | 26.12.0 | Actual Budget, SQLite |
+| `ai/` | `ai` | 0.1.10 | 1.113.0 | Open WebUI, LiteLLM gateway, llama.cpp (CPU/GPU opt-in) |
+| `bookstack/` | `bookstack` | 0.1.5 | 26.12 | BookStack, MariaDB |
+| `gitea/` | `gitea` | 0.1.24 | 28.4.0 | Gitea, PostgreSQL, Valkey |
+| `homebox/` | `homebox` | 0.1.2 | 0.27.1 | HomeBox, SQLite |
+| `immich/` | `immich` | 0.1.14 | 3.4.2 | Immich, vectorchord PostgreSQL, Valkey |
+| `mealie/` | `mealie` | 0.1.8 | 3.32.0 | Mealie, PostgreSQL |
+| `nextcloud/` | `nextcloud` | 0.1.23 | 35.0.3 | Nextcloud, PostgreSQL, Valkey, Collabora |
+| `paperless/` | `paperless` | 0.1.16 | 3.5.1 | Paperless-ngx, PostgreSQL, Valkey |
+| `servarr/` | `servarr` | 0.3.10 | 1.0.0 | Seerr, Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, FlareSolverr |
+| `sparkyfitness/` | `sparkyfitness` | 0.1.5 | 1.13.2 | SparkyFitness (source-available, non-commercial), PostgreSQL |
+| `vaultwarden/` | `vaultwarden` | 0.1.3 | 1.37.5 | Vaultwarden (Bitwarden-compatible password manager), SQLite |
+| `vikunja/` | `vikunja` | 0.1.4 | 2.8.0 | Vikunja, PostgreSQL |
+
 
 Each chart is UMKIM-tailored: it carries the route/auth/bootstrap assumptions
 the platform expects, not only the upstream application.

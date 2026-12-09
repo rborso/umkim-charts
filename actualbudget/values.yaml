@@ -1,6 +1,6 @@
 namespaceOverride: ""
 
-image: docker.io/actualbudget/actual-server:26.11.0
+image: docker.io/actualbudget/actual-server:26.12.0
 imagePullPolicy: IfNotPresent
 port: 5006
 
@@ -34,4 +34,4 @@ oidc:
   authMethod: "oauth2"
   # login creates a user on first OIDC login; manual requires a matching user.
   userCreationMode: "login"
-  enforce: false
+  enforce: true

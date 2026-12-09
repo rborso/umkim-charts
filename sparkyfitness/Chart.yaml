@@ -2,8 +2,8 @@ apiVersion: v2
 name: sparkyfitness
 description: SparkyFitness health and nutrition tracker with PostgreSQL and Authelia OIDC
 type: application
-version: 0.1.4
-appVersion: "1.12.1"
+version: 0.1.5
+appVersion: "1.13.2"
 
 home: https://github.com/CodeWithCJ/SparkyFitness
 sources:
