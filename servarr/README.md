@@ -65,8 +65,13 @@ behind the portal: Bindery uses proxy auth (`Remote-User`, auto-provisioned
 accounts; the catalog sets `BINDERY_TRUSTED_PROXY` to the pod CIDR, plus the
 node IP on single-node servicelb installs where that is the peer Traefik
 arrives from — direct Helm installs must set the equivalent list), and
-Calibre-Web Automated uses its reverse-proxy auth with auto-create. Enable
-with:
+Calibre-Web Automated uses its reverse-proxy auth with auto-create. The
+bootstrap also wires Bindery's profiles from the stack's media language,
+like Seerr's: the default metadata profile allows only that language
+(catalogue sync, search filter and import check all enforce it; per-book
+locked languages still add their own), and the default E-Book quality
+profile ranks EPUB first and PDF (including OCR scans) last — allowed, but
+grabbed only when no better format is on offer. Enable with:
 
 ```bash
 helm upgrade servarr charts/apps/servarr \
