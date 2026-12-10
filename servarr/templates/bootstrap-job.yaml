@@ -72,6 +72,10 @@ spec:
               value: {{ .Values.bootstrap.jellyfinLibraryScanMinutes | default 15 | quote }}
             - name: FLARESOLVERR_URL
               value: http://flaresolverr.{{ $ns }}.svc.cluster.local:{{ $s.flaresolverr.servicePort | default 80 }}
+            - name: BINDERY_URL
+              value: http://bindery.{{ $ns }}.svc.cluster.local:{{ dig "bindery" "servicePort" 80 $s }}
+            - name: CALIBREWEB_URL
+              value: http://calibreweb.{{ $ns }}.svc.cluster.local:{{ dig "calibreweb" "servicePort" 80 $s }}
             # API keys come from the chart-owned Secret (seeded into each app's
             # config.xml by its initContainer). The bootstrap no longer mounts the
             # config volumes, which is what lets them be ReadWriteOnce.
@@ -95,6 +99,12 @@ spec:
                 secretKeyRef:
                   name: {{ .Release.Name }}-api-keys
                   key: lidarr-api-key
+            - name: BINDERY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-api-keys
+                  key: bindery-api-key
+                  optional: true
             - name: BOOTSTRAP_ARTIFACTS_DIR
               value: /tmp/bootstrap-artifacts
             - name: HOME

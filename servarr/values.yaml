@@ -217,6 +217,49 @@ apps:
       # /config. Without this it keeps its database/settings in the container
       # layer (and Seerr shows its "volume mount was not configured" banner).
       CONFIG_DIRECTORY: /config
+  # Books (optional): Bindery follows authors and grabs ebooks through the same
+  # Prowlarr indexers and qBittorrent client as the rest of the stack, then
+  # mirrors each import into Calibre-Web Automated's ingest folder, where it is
+  # converted (AZW3 for Kindle by default) and served from the one Calibre
+  # library. Off by default; enable both together:
+  #   --set apps.bindery.enabled=true --set apps.calibreweb.enabled=true
+  # Bindery runs behind the portal with proxy auth (Remote-User, auto-provisioned
+  # as a regular user); the platform sets BINDERY_TRUSTED_PROXY from the catalog.
+  bindery:
+    enabled: false
+    image: ghcr.io/vavallee/bindery
+    tag: "1.55.0"
+    port: 8787
+    servicePort: 80
+    configSize: 1Gi
+    media: true
+    env:
+      BINDERY_LIBRARY_DIR: /media/books
+      BINDERY_AUDIOBOOK_DIR: /media/books
+      BINDERY_DOWNLOAD_DIR: /media/downloads
+      BINDERY_PROXY_AUTH_HEADER: Remote-User
+      BINDERY_PUID: "1000"
+      BINDERY_PGID: "1000"
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 1Gi }
+  calibreweb:
+    enabled: false
+    image: crocodilestick/calibre-web-automated
+    tag: "v4.0.8"
+    port: 8083
+    servicePort: 80
+    configSize: 2Gi
+    # Mounted specially in deployment.yaml: the shared media volume appears at
+    # /cwa-book-ingest (subPath books-ingest) and /calibre-library (subPath
+    # calibre-library) instead of /media. The library lives on the RWX media
+    # volume, so WAL is disabled (network-share mode).
+    media: false
+    env:
+      NETWORK_SHARE_MODE: "true"
+    resources:
+      requests: { cpu: 100m, memory: 512Mi }
+      limits: { memory: 2Gi }
   # Not shipped by this chart, but the bootstrap image enables every component by
   # default and the generated ConfigMap only states the flags for the apps listed
   # here — so a missing entry means "on", and the bootstrap waits for a Lidarr

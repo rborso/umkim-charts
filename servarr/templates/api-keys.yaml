@@ -13,7 +13,7 @@ its next restart.
 {{- $name := printf "%s-api-keys" .Release.Name -}}
 {{- $existing := lookup "v1" "Secret" .Release.Namespace $name -}}
 {{- $keys := dict -}}
-{{- range $app := list "prowlarr" "sonarr" "radarr" "lidarr" -}}
+{{- range $app := list "prowlarr" "sonarr" "radarr" "lidarr" "bindery" -}}
 {{- $field := printf "%s-api-key" $app -}}
 {{- $value := randAlphaNum 32 | b64enc -}}
 {{- if and $existing $existing.data (index $existing.data $field) -}}

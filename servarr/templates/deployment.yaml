@@ -35,11 +35,21 @@ spec:
         checksum/ldap-password: {{ (($sec).data | default dict | toJson) | sha256sum }}
       {{- end }}
     spec:
-      {{- if eq $name "seerr" }}
+      {{- if eq $name "bindery" }}
+      # Bindery's distroless image cannot switch users at runtime; run it as the
+      # stack's puid/pgid so it can write the shared media volume alongside the
+      # linuxserver apps. BINDERY_PUID/PGID in values must match these.
+      securityContext:
+        runAsUser: {{ $.Values.global.puid | int }}
+        runAsGroup: {{ $.Values.global.pgid | int }}
+        fsGroup: {{ $.Values.global.pgid | int }}
+      {{- end }}
+      {{- if or (eq $name "seerr") (eq $name "calibreweb") }}
       # Seerr runs as the image's unprivileged `node` user (UID 1000) and writes
       # its SQLite database and settings directly into the config PVC. fsGroup
       # makes a root-owned PV (e.g. Longhorn) writable; local-path volumes are
-      # already world-writable.
+      # already world-writable. Calibre-Web Automated gets the same treatment
+      # for its app.db and processed-books backup folder.
       securityContext:
         fsGroup: 1000
       {{- end }}
@@ -203,6 +213,17 @@ spec:
             - name: {{ $k }}
               value: {{ $v | quote }}
             {{- end }}
+            {{- if eq $name "bindery" }}
+            # Seed-only: Bindery stores the bootstrapped key in its database on
+            # first launch and ignores this afterwards. The chart owns the key
+            # (lookup keeps it stable across upgrades) so the bootstrap can use
+            # the same value from the api-keys Secret.
+            - name: BINDERY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-api-keys
+                  key: bindery-api-key
+            {{- end }}
           volumeMounts:
             {{- if ne ($app.persistence | default true) false }}
             - name: config
@@ -212,6 +233,17 @@ spec:
             - name: media
               mountPath: /media
             {{- end }}
+            {{- if and (eq $name "calibreweb") $.Values.media.enabled }}
+            # The shared media volume twice, as the two fixed paths CWA expects:
+            # Bindery drops finished ebooks into books-ingest, CWA converts and
+            # files them into the single Calibre library in calibre-library.
+            - name: media
+              mountPath: /cwa-book-ingest
+              subPath: books-ingest
+            - name: media
+              mountPath: /calibre-library
+              subPath: calibre-library
+            {{- end }}
           resources:
             {{- toYaml ($app.resources | default $.Values.resources) | nindent 12 }}
       volumes:
@@ -220,7 +252,7 @@ spec:
           persistentVolumeClaim:
             claimName: {{ $name }}-config
         {{- end }}
-        {{- if and $app.media $.Values.media.enabled }}
+        {{- if and $.Values.media.enabled (or $app.media (eq $name "calibreweb")) }}
         - name: media
           persistentVolumeClaim:
             claimName: {{ $.Release.Name }}-media

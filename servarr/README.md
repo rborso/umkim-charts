@@ -31,6 +31,8 @@ The **chart source** is Apache-2.0, part of umkim-thin.
 | Prowlarr | GPL-3.0 |
 | qBittorrent | GPL-2.0-or-later source; GPL-3.0-or-later binary with OpenSSL exception |
 | FlareSolverr | MIT |
+| Bindery | MIT |
+| Calibre-Web Automated | GPL-3.0 |
 | Jellyfin LDAP plugin | MIT |
 | LinuxServer.io image packaging | GPL-3.0 |
 
@@ -50,3 +52,28 @@ first-run setup and only the copy can restore it.
 The optional `bootstrap` hook Job uses the servarr-bootstrap image to configure
 qBittorrent, Prowlarr, Sonarr, Radarr, Jellyfin and Seerr. It is safe to rerun;
 it reconciles the existing state rather than creating duplicate accounts.
+
+## Books (optional)
+
+`apps.bindery.enabled` and `apps.calibreweb.enabled` (both off by default) add
+an ebook pipeline on the same indexers and download client: Bindery follows
+authors and grabs through Prowlarr/qBittorrent, then mirrors each import into
+Calibre-Web Automated's ingest folder on the shared media volume
+(`books-ingest/`), where it is converted (AZW3 for Kindle by default settings)
+and served from the single Calibre library (`calibre-library/`). Both apps sit
+behind the portal: Bindery uses proxy auth (`Remote-User`, auto-provisioned
+accounts; the catalog sets `BINDERY_TRUSTED_PROXY` to the pod CIDR), and
+Calibre-Web Automated uses its reverse-proxy auth with auto-create. Enable
+with:
+
+```bash
+helm upgrade servarr charts/apps/servarr \
+  --set apps.bindery.enabled=true --set apps.calibreweb.enabled=true
+```
+
+The bootstrap Job then registers Bindery with Prowlarr, adds the qBittorrent
+books client and category, sets Bindery's CWA ingest path, and configures
+Calibre-Web Automated (admin password from the bootstrap Secret, uploads on,
+reverse-proxy auth on). Direct pod access to Calibre-Web Automated trusts the
+`Remote-User` header like any reverse-proxy auth app: route it only through
+the portal (the catalog route allows only the `authelia` exposure).

@@ -26,7 +26,7 @@ data:
     Service that never appears. Emit a flag for every component the image knows
     about, not just the apps listed above.
   */}}
-  {{- $known := list "sonarr" "radarr" "lidarr" "jellyfin" "seerr" "prowlarr" "qbittorrent" "flaresolverr" }}
+  {{- $known := list "sonarr" "radarr" "lidarr" "jellyfin" "seerr" "prowlarr" "qbittorrent" "flaresolverr" "bindery" "calibreweb" }}
   {{- range $name := (concat (keys .Values.apps) $known | uniq | sortAlpha) }}
   BOOTSTRAP_ENABLE_{{ $name | upper }}: {{ (dig $name "enabled" false $.Values.apps) | quote }}
   {{- end }}
