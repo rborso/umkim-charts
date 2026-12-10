@@ -62,7 +62,9 @@ Calibre-Web Automated's ingest folder on the shared media volume
 (`books-ingest/`), where it is converted (AZW3 for Kindle by default settings)
 and served from the single Calibre library (`calibre-library/`). Both apps sit
 behind the portal: Bindery uses proxy auth (`Remote-User`, auto-provisioned
-accounts; the catalog sets `BINDERY_TRUSTED_PROXY` to the pod CIDR), and
+accounts; the catalog sets `BINDERY_TRUSTED_PROXY` to the pod CIDR, plus the
+node IP on single-node servicelb installs where that is the peer Traefik
+arrives from — direct Helm installs must set the equivalent list), and
 Calibre-Web Automated uses its reverse-proxy auth with auto-create. Enable
 with:
 

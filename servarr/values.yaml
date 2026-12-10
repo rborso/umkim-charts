@@ -224,7 +224,10 @@ apps:
   # library. Off by default; enable both together:
   #   --set apps.bindery.enabled=true --set apps.calibreweb.enabled=true
   # Bindery runs behind the portal with proxy auth (Remote-User, auto-provisioned
-  # as a regular user); the platform sets BINDERY_TRUSTED_PROXY from the catalog.
+  # as a regular user); the platform sets BINDERY_TRUSTED_PROXY from the catalog
+  # to the pod CIDR plus, on single-node servicelb installs, the node IP as a
+  # host route (that is the peer Traefik's connections arrive from there).
+  # Direct Helm installs must set that list themselves.
   bindery:
     enabled: false
     image: ghcr.io/vavallee/bindery
