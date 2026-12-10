@@ -234,6 +234,9 @@ apps:
     configSize: 1Gi
     media: true
     env:
+      # Bindery otherwise derives its listen address from the environment it
+      # happens to inherit; pin the documented port variable explicitly.
+      BINDERY_PORT: "8787"
       BINDERY_LIBRARY_DIR: /media/books
       BINDERY_AUDIOBOOK_DIR: /media/books
       BINDERY_DOWNLOAD_DIR: /media/downloads
