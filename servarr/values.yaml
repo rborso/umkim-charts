@@ -201,7 +201,13 @@ apps:
       searchAttributes: "uid, cn, mail, displayName"
       uidAttribute: "uid"
       usernameAttribute: "uid"
-      adminFilter: "_disabled_"
+      # LDAP filter whose matches are Jellyfin administrators (synced at each
+      # login). Empty derives `(memberOf=cn=<adminGroup>,<groupBaseDn>)` from
+      # the platform's auth.ldap.groupBaseDn when one is known; "_disabled_"
+      # turns the mapping off (directory users are never admins). An explicit
+      # filter wins over the derived one.
+      adminFilter: ""
+      adminGroup: "lldap_admin"
       createUsers: true
       allowPasswordChange: false
       enableAllFolders: true

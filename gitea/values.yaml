@@ -117,6 +117,10 @@ auth:
     existingSecretKey: "LLDAP_LDAP_USER_PASS"
     userSearchBase: "ou=people,dc=example,dc=com"
     userFilter: "(&(objectClass=person)(uid=%s))"
+    # LDAP filter whose matches are Gitea admins (checked at login/sync).
+    # Empty means nobody is promoted this way. The platform sets this to a
+    # memberOf filter for its directory-admin group (lldap_admin) by default,
+    # e.g. "(memberOf=cn=lldap_admin,ou=groups,dc=example,dc=com)".
     adminFilter: ""
     # LLDAP exposes uid / cn / mail; map the display name to cn and leave the
     # surname to sn (absent for most directory users, which Gitea tolerates).
