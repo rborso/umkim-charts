@@ -88,6 +88,10 @@ spec:
                 occ ldap:set-config s01 ldapExpertUsernameAttr "${LDAP_USERNAME_ATTR}"
                 occ ldap:set-config s01 ldapEmailAttribute "${LDAP_EMAIL_ATTR}"
                 occ ldap:set-config s01 ldapGroupFilter "${LDAP_GROUP_FILTER}"
+                if [ -n "${LDAP_ADMIN_GROUP}" ]; then
+                  echo "==> directory admin group (${LDAP_ADMIN_GROUP})"
+                  occ ldap:set-config s01 ldapAdminGroup "${LDAP_ADMIN_GROUP}"
+                fi
                 occ ldap:set-config s01 ldapConfigurationActive 1
                 occ ldap:test-config s01 || echo "WARN: ldap:test-config reported an issue"
               else
@@ -184,6 +188,8 @@ spec:
               value: {{ .Values.auth.ldap.emailAttribute | quote }}
             - name: LDAP_GROUP_FILTER
               value: {{ .Values.auth.ldap.groupFilter | default "(&(objectClass=groupOfNames))" | quote }}
+            - name: LDAP_ADMIN_GROUP
+              value: {{ .Values.auth.ldap.adminGroup | default "" | quote }}
             - name: OIDC_ENABLED
               value: {{ .Values.oidc.enabled | quote }}
             - name: OIDC_PROVIDER_ID

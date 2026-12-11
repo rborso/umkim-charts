@@ -99,7 +99,10 @@ auth:
     usernameAttribute: "uid"
     displayNameAttribute: "cn"
     emailAttribute: "mail"
-    # Group for directory admins (optional); LLDAP group by default.
+    # Directory group whose members are Nextcloud administrators (the group
+    # name as Nextcloud sees it, mapped to occ's ldapAdminGroup). Empty leaves
+    # the mapping off: directory users are regular users. The platform sets
+    # this to its directory-admin group (lldap_admin) by default.
     adminGroup: ""
 
 # OIDC login (the user_oidc app) against Authelia. LDAP stays enabled for the

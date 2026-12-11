@@ -71,6 +71,11 @@ in with their existing credentials.
 filter) and `loginFilter` to `(&(objectClass=person)(uid=%uid))` — the login one
 carries the `%uid` placeholder. Both match LLDAP's `person` objects.
 
+Set `auth.ldap.adminGroup` to a directory group name (for example
+`lldap_admin`) and the bootstrap maps it to occ's `ldapAdminGroup`: members of
+that group are Nextcloud administrators. The platform sets this to its
+directory-admin group by default; leave it empty for no group-based admins.
+
 ## Collabora Online
 
 Give Collabora its own route and set the public URL so the browser can load the
