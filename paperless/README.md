@@ -63,6 +63,13 @@ The catalog path generates the client and supplies `oidc.*`, the combined CA
 bundle and `hostAliases` automatically; do not hand-write `${OIDC_*}` values in
 umkim-thin.
 
+Set `oidc.superuserGroup` to a directory group name (for example
+`lldap_admin`) and Paperless syncs superuser status from the `groups` claim at
+every SSO login (`PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP`); the client
+must be allowed the `groups` scope and `oidc.scopes` must request it. The
+platform sets this to its directory-admin group by default. The seeded local
+admin is unaffected (it is not an SSO account).
+
 ## Values
 
 See `values.yaml`. Notable: `bootstrap.tags`, `ingress.forwardAuth`, `oidc.*`,

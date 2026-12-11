@@ -1,6 +1,6 @@
 {{- $ns := include "paperless.namespace" . }}
 {{- $secret := include "paperless.secretName" . }}
-{{- $oidcProviders := dict "openid_connect" (dict "APPS" (list (dict "provider_id" .Values.oidc.providerId "name" .Values.oidc.providerName "client_id" .Values.oidc.clientId "secret" .Values.oidc.clientSecret "settings" (dict "server_url" .Values.oidc.issuerUrl "token_auth_method" (.Values.oidc.tokenAuthMethod | default "client_secret_basic"))))) }}
+{{- $oidcProviders := dict "openid_connect" (dict "APPS" (list (dict "provider_id" .Values.oidc.providerId "name" .Values.oidc.providerName "client_id" .Values.oidc.clientId "secret" .Values.oidc.clientSecret "settings" (dict "server_url" .Values.oidc.issuerUrl "token_auth_method" (.Values.oidc.tokenAuthMethod | default "client_secret_basic") "scope" (.Values.oidc.scopes | default (list "openid" "email" "profile")))))) }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -183,6 +183,10 @@ spec:
               value: {{ .Values.oidc.autoSignup | quote }}
             - name: PAPERLESS_SOCIAL_ACCOUNT_DEFAULT_GROUPS
               value: {{ join "," .Values.oidc.defaultGroups | quote }}
+            {{- with .Values.oidc.superuserGroup }}
+            - name: PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP
+              value: {{ . | quote }}
+            {{- end }}
             - name: PAPERLESS_REDIRECT_LOGIN_TO_SSO
               value: {{ .Values.oidc.redirectLoginToSso | quote }}
             # Python's requests (django-allauth) fetches the discovery

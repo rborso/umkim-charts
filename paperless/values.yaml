@@ -88,6 +88,17 @@ oidc:
   tokenAuthMethod: "client_secret_basic"
   redirectLoginToSso: false
   autoSignup: true
+  # Scopes requested from the provider. `groups` must be included (and allowed
+  # for this client at the provider) for the group-based admin sync below.
+  scopes:
+    - openid
+    - email
+    - profile
+    - groups
+  # Directory group whose members become Paperless superusers at SSO login
+  # (PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP). Empty disables the sync.
+  # The platform sets this to its directory-admin group (lldap_admin).
+  superuserGroup: ""
   # Paperless group(s) that newly signed-up SSO users join. The bootstrap creates
   # any missing group with `groupPermissions`, so directory users can actually
   # use the app instead of hitting 403s.
