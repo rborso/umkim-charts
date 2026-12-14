@@ -252,11 +252,15 @@ spec:
                   key: bindery-api-key
             # Reads candidate .torrent files through Prowlarr so a release is
             # chosen by the format it really contains, not by its title.
+            - name: PROWLARR_URL
+              value: http://prowlarr.{{ $.Release.Namespace }}.svc.cluster.local:{{ dig "prowlarr" "servicePort" 80 $.Values.apps }}
             - name: PROWLARR_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ $.Release.Name }}-api-keys
                   key: prowlarr-api-key
+            - name: BOOK_INDEXER_QUERY_LIMIT
+              value: {{ $app.bookIndexerQueryLimit | default 100 | quote }}
             {{- end }}
           volumeMounts:
             {{- if ne ($app.persistence | default true) false }}

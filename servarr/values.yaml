@@ -294,6 +294,10 @@ apps:
     # backed values source, or create <release>-catalogue yourself and leave
     # this empty (existing Secret values are preserved across upgrades).
     apiKey: ""
+    # Daily query cap the requester applies to a book indexer that has none
+    # (Prowlarr's per-day limit). A book tracker scraped without a cap answers
+    # 429 and disappears from search; 0 leaves indexer limits untouched.
+    bookIndexerQueryLimit: 100
     resources:
       requests: { cpu: 50m, memory: 128Mi }
       limits: { memory: 512Mi }

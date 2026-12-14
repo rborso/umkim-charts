@@ -124,12 +124,12 @@ that carry no 7xxx parent (checked at most once per ten minutes, before a book
 is added). Indexers added with a parent already present need nothing. Upstream
 fix for the definition itself: `docs/upstream/prowlarr-indexers-ncore-ebook-category.md`.
 
-Operational settings for a book indexer (Prowlarr → the indexer): cap its
-**Query Limit** (an nCore account that is scraped too hard answers 429 and the
-indexer goes unavailable for a while) and give it the **Interactive Only** app
-profile so Sonarr/Radarr RSS polling never hits a book tracker. Neither is a
-chart value: indexers are operator-added, and the limit follows each tracker's
-own rules.
+Operational settings for a book indexer are reconciled by the requester
+itself: it creates/assigns the **Interactive Only** app profile (Sonarr/Radarr
+RSS polling must not spend a book tracker's quota) and fills in a **Query
+Limit** when the indexer has none — `apps.catalogue.bookIndexerQueryLimit`,
+default 100 per day, because a tracker scraped without a cap answers 429 and
+drops out of search. An explicit operator value is never overwritten.
 
 Release **format** is chosen by verified content, not by the release name: the
 requester reads each candidate's `.torrent` through Prowlarr (it needs
