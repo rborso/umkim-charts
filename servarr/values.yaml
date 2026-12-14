@@ -272,6 +272,31 @@ apps:
     resources:
       requests: { cpu: 100m, memory: 512Mi }
       limits: { memory: 2Gi }
+  # Book requester (optional): household catalogue search page for Hungarian
+  # books. It proxies the external hu-catalogue metadata API (apiUrl/apiKey,
+  # stored in the chart-created <release>-catalogue Secret) and dispatches
+  # requests to Bindery with the chart api-keys Secret. The request log lives
+  # on its config PVC (/config/catalogue-requests.jsonl). Off by default;
+  # enable together with bindery/calibreweb:
+  #   --set apps.catalogue.enabled=true \
+  #   --set apps.catalogue.apiUrl=https://api.otthol.hu \
+  #   --set apps.catalogue.apiKey=hkc_prod_...
+  catalogue:
+    enabled: false
+    image: ghcr.io/rborso/book-requester
+    tag: "0.1.0"
+    port: 8095
+    servicePort: 80
+    configSize: 256Mi
+    # apiUrl is the external hu-catalogue API base URL (no trailing path).
+    apiUrl: ""
+    # apiKey never belongs in plain values files: override it from a Secret-
+    # backed values source, or create <release>-catalogue yourself and leave
+    # this empty (existing Secret values are preserved across upgrades).
+    apiKey: ""
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 512Mi }
   # Not shipped by this chart, but the bootstrap image enables every component by
   # default and the generated ConfigMap only states the flags for the apps listed
   # here — so a missing entry means "on", and the bootstrap waits for a Lidarr

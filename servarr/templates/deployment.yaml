@@ -44,7 +44,7 @@ spec:
         runAsGroup: {{ $.Values.global.pgid | int }}
         fsGroup: {{ $.Values.global.pgid | int }}
       {{- end }}
-      {{- if or (eq $name "seerr") (eq $name "calibreweb") }}
+      {{- if or (eq $name "seerr") (eq $name "calibreweb") (eq $name "catalogue") }}
       # Seerr runs as the image's unprivileged `node` user (UID 1000) and writes
       # its SQLite database and settings directly into the config PVC. fsGroup
       # makes a root-owned PV (e.g. Longhorn) writable; local-path volumes are
@@ -229,6 +229,34 @@ spec:
                 secretKeyRef:
                   name: {{ $.Release.Name }}-api-keys
                   key: bindery-api-key
+            {{- end }}
+            {{- if eq $name "catalogue" }}
+            # Book requester: catalogue API connection from the chart Secret,
+            # Bindery dispatch to the sibling Service with the chart key.
+            - name: CATALOGUE_API_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-catalogue
+                  key: api-url
+            - name: CATALOGUE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-catalogue
+                  key: api-key
+            - name: BINDERY_URL
+              value: http://bindery.{{ $.Release.Namespace }}.svc.cluster.local:{{ dig "bindery" "servicePort" 80 $.Values.apps }}
+            - name: BINDERY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-api-keys
+                  key: bindery-api-key
+            # Reads candidate .torrent files through Prowlarr so a release is
+            # chosen by the format it really contains, not by its title.
+            - name: PROWLARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-api-keys
+                  key: prowlarr-api-key
             {{- end }}
           volumeMounts:
             {{- if ne ($app.persistence | default true) false }}

@@ -84,3 +84,58 @@ Calibre-Web Automated (admin password from the bootstrap Secret, uploads on,
 reverse-proxy auth on). Direct pod access to Calibre-Web Automated trusts the
 `Remote-User` header like any reverse-proxy auth app: route it only through
 the portal (the catalog route allows only the `authelia` exposure).
+
+### Book catalogue requester (optional)
+
+`apps.catalogue.enabled` (off by default) adds the household book
+requester: a catalogue search page for Hungarian books, backed by the
+external hu-catalogue metadata API (the dataset lives outside this chart on
+its own host, served read-only with a bearer key). The requester presents
+that catalogue (plus an OpenLibrary fallback merge), duplicate-checks
+against Bindery by ISBN/title+author, and files requests as Bindery manual
+books. Requests are ebooks only. Behind the portal like Bindery: it requires
+the `Remote-User` header Authelia stamps and must only be routed through
+the portal. Configuration is `apps.catalogue.apiUrl` + `apps.catalogue.apiKey`,
+stored in the chart-created `<release>-catalogue` Secret (preserved across
+upgrades; rotate by updating that Secret and restarting the pod). Enable
+with the books components:
+
+```bash
+helm upgrade servarr charts/apps/servarr \
+  --set apps.bindery.enabled=true --set apps.calibreweb.enabled=true \
+  --set apps.catalogue.enabled=true \
+  --set apps.catalogue.apiUrl=https://api.otthol.hu \
+  --set apps.catalogue.apiKey=hkc_prod_...
+```
+
+The request log (including catalogue misses — the demand signal for the
+metadata dataset) is appended on the component's config PVC at
+`/config/catalogue-requests.jsonl`.
+
+#### Book indexers that only advertise the Books parent
+
+Prowlarr filters Torznab categories strictly. Bindery narrows a book search to
+the standard ebook child (7020), so a definition that maps its ebook categories
+only to the `Books` parent (7000) — nCore is one — answers an empty feed, and
+the search reports "no results" with no error anywhere. Such trackers need
+Bindery's per-indexer **Include parent categories** option, which sends 7000
+alongside the child. The requester enables that automatically for book indexers
+that carry no 7xxx parent (checked at most once per ten minutes, before a book
+is added). Indexers added with a parent already present need nothing. Upstream
+fix for the definition itself: `docs/upstream/prowlarr-indexers-ncore-ebook-category.md`.
+
+Operational settings for a book indexer (Prowlarr → the indexer): cap its
+**Query Limit** (an nCore account that is scraped too hard answers 429 and the
+indexer goes unavailable for a while) and give it the **Interactive Only** app
+profile so Sonarr/Radarr RSS polling never hits a book tracker. Neither is a
+chart value: indexers are operator-added, and the limit follows each tracker's
+own rules.
+
+Release **format** is chosen by verified content, not by the release name: the
+requester reads each candidate's `.torrent` through Prowlarr (it needs
+`PROWLARR_API_KEY`, wired from the chart's api-keys Secret) and picks the best
+ebook it can prove — EPUB before AZW3/MOBI, PDF last, and a release whose file
+name carries the Hungarian title before an untagged English edition. Adds go
+through with `searchOnAdd: false` so Bindery's format-blind auto-search does
+not grab first. Without the Prowlarr key (or for usenet releases) the
+requester falls back to Bindery's own selection.
