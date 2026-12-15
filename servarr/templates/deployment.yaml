@@ -261,6 +261,8 @@ spec:
                   key: prowlarr-api-key
             - name: BOOK_INDEXER_QUERY_LIMIT
               value: {{ $app.bookIndexerQueryLimit | default 100 | quote }}
+            - name: BINDERY_PRC_IMPORT
+              value: {{ $app.binderyPrcImport | default false | quote }}
             {{- end }}
           volumeMounts:
             {{- if ne ($app.persistence | default true) false }}

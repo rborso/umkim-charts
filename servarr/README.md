@@ -131,6 +131,20 @@ Limit** when the indexer has none — `apps.catalogue.bookIndexerQueryLimit`,
 default 100 per day, because a tracker scraped without a cap answers 429 and
 drops out of search. An explicit operator value is never overwritten.
 
+#### Patched Bindery image (optional)
+
+`patches/bindery/` in the platform repository holds three small patches applied
+when the platform builds its own Bindery image: `BINDERY_INDEXER_MIN_INTERVAL`
+(paces indexer requests, search *and* torrent fetch, so a tracker that is
+scraped is not tripped into 429), `BINDERY_OPENLIBRARY_BASE_URL` /
+`…_COVER_URL` (point metadata at a compatible catalogue) and `.prc` as an
+importable book file. Build with
+`BINDERY_VERSION=v1.56.0 ./ci/build-images.sh` and set
+`apps.bindery.image/tag` to that image. With the `.prc` patch in place, set
+`apps.catalogue.binderyPrcImport=true` so the requester ranks a `.prc` above a
+PDF. Stock Bindery ignores the two environment variables and refuses `.prc`,
+so the defaults stay off.
+
 Release **format** is chosen by verified content, not by the release name: the
 requester reads each candidate's `.torrent` through Prowlarr (it needs
 `PROWLARR_API_KEY`, wired from the chart's api-keys Secret) and picks the best
