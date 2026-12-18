@@ -163,6 +163,28 @@ apps:
     # free; a 2 GiB volume shows ~1.9 GiB after filesystem overhead.
     configSize: 3Gi
     media: true
+    # Embedded text subtitles are pre-extracted on a schedule so Jellyfin does
+    # not read the whole media file on the fly during playback (on shared
+    # NFS/HDD storage that concurrent read causes brief playback stalls). The
+    # chart also routes Jellyfin's ffmpeg through a wrapper that caps
+    # subtitle-extraction reads at readRate x realtime; other ffmpeg calls pass
+    # through unchanged. See README.md (Jellyfin subtitle extraction).
+    subtitleExtraction:
+      enabled: true
+      # Subtitle Extract plugin (matches Jellyfin 12.x targetAbi 12.0.0.0).
+      pluginVersion: "8.0.0.0"
+      pluginUrl: "https://github.com/jellyfin/jellyfin-plugin-subtitleextract/releases/download/v8/subtitle-extract_8.0.0.0.zip"
+      # sha256 of the zip above; a mismatch keeps the existing plugin rather
+      # than unpacking an unexpected artifact (and does not block Jellyfin).
+      pluginSha256: "ed8868024721c9322bc58c2378f19649921d45d0642d764d726a025356321185"
+      # Cap extraction input read speed (ffmpeg -readrate) so it cannot starve
+      # playback reads on the shared media volume. 0 would disable the cap.
+      readRate: 8
+      # Run the proactive Extract Subtitles task this often, plus on startup.
+      intervalMinutes: 60
+      extractOnStartup: true
+      extractDuringLibraryScan: false
+      includeGraphicalSubtitles: false
     # LDAP authentication for Jellyfin via the official jellyfin-plugin-ldapauth,
     # on by default: a cluster that runs its own LLDAP should let the same
     # directory users in without an operator opting in. Seerr authenticates

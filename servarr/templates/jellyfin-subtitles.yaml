@@ -1,0 +1,119 @@
+{{- $jf := .Values.apps.jellyfin }}
+{{- $s := ($jf.subtitleExtraction | default dict) }}
+{{- $sEnabled := ternary $s.enabled true (hasKey $s "enabled") }}
+{{- if and $jf.enabled $sEnabled }}
+{{- $pluginVersion := $s.pluginVersion | default "8.0.0.0" }}
+{{- $pluginUrl := $s.pluginUrl | default "https://github.com/jellyfin/jellyfin-plugin-subtitleextract/releases/download/v8/subtitle-extract_8.0.0.0.zip" }}
+{{- $pluginSha256 := $s.pluginSha256 | default "ed8868024721c9322bc58c2378f19649921d45d0642d764d726a025356321185" }}
+{{- $readRate := $s.readRate | default 8 }}
+{{- $intervalMinutes := $s.intervalMinutes | default 60 }}
+{{- $extractOnStartup := ternary $s.extractOnStartup true (hasKey $s "extractOnStartup") }}
+{{- $extractDuringLibraryScan := ternary $s.extractDuringLibraryScan false (hasKey $s "extractDuringLibraryScan") }}
+{{- $includeGraphical := ternary $s.includeGraphicalSubtitles false (hasKey $s "includeGraphicalSubtitles") }}
+{{- $ticks := mul (int $intervalMinutes) 600000000 }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-jellyfin-subtitles
+  labels:
+    {{- include "servarr.labels" (dict "name" "jellyfin" "root" .) | nindent 4 }}
+data:
+  # Jellyfin subtitle extraction reads the entire media file. On shared storage
+  # (NFS/HDD) that concurrent read starves playback and causes brief stalls.
+  # The wrapper caps extraction read rate; the other Jellyfin ffmpeg calls pass
+  # through unchanged. Both files live in the mounted ConfigMap so Jellyfin's
+  # derived ffprobe path has a matching executable sibling.
+  ffmpeg: |
+    #!/bin/sh
+    REAL=/usr/lib/jellyfin-ffmpeg/ffmpeg
+    for arg in "$@"; do
+      case "$arg" in
+        *"/data/subtitles/"*)
+{{- if $readRate }}
+          exec "$REAL" -readrate {{ $readRate }} "$@"
+{{- else }}
+          exec "$REAL" "$@"
+{{- end }}
+          ;;
+      esac
+    done
+    exec "$REAL" "$@"
+  ffprobe: |
+    #!/bin/sh
+    exec /usr/lib/jellyfin-ffmpeg/ffprobe "$@"
+  install-subtitles.sh: |
+    #!/bin/sh
+    set -e
+    DATA=/config/data
+    PLUGIN_DIR="$DATA/plugins/SubtitleExtract"
+    CFG_DIR="$DATA/plugins/configurations"
+    TASK_DIR="/config/ScheduledTasks"
+    mkdir -p "$PLUGIN_DIR" "$CFG_DIR" "$TASK_DIR"
+
+    want="{{ $pluginVersion }}"
+    have="$(cat "$PLUGIN_DIR/.version" 2>/dev/null || true)"
+    if [ "$have" != "$want" ] || [ ! -f "$PLUGIN_DIR/Jellyfin.Plugin.SubtitleExtract.dll" ]; then
+      echo "==> installing Subtitle Extract plugin $want"
+      if wget -qO /tmp/subtitle-extract.zip "{{ $pluginUrl }}"; then
+        actual="$(busybox sha256sum /tmp/subtitle-extract.zip | cut -d' ' -f1)"
+        if [ -n "{{ $pluginSha256 }}" ] && [ "$actual" != "{{ $pluginSha256 }}" ]; then
+          echo "WARN: Subtitle Extract plugin checksum mismatch (want {{ $pluginSha256 }}, got $actual); keeping existing plugin" >&2
+        else
+          rm -f "$PLUGIN_DIR"/*.dll
+          unzip -o /tmp/subtitle-extract.zip -d "$PLUGIN_DIR" >/dev/null
+          echo "$want" > "$PLUGIN_DIR/.version"
+          echo "==> Subtitle Extract plugin $want installed"
+        fi
+      else
+        echo "WARN: could not download Subtitle Extract plugin $want; continuing without it" >&2
+      fi
+      rm -f /tmp/subtitle-extract.zip
+    fi
+
+    cat > "$CFG_DIR/Jellyfin.Plugin.SubtitleExtract.xml" <<'EOF'
+    <?xml version="1.0" encoding="utf-8"?>
+    <PluginConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+      <ExtractionDuringLibraryScan>{{ $extractDuringLibraryScan }}</ExtractionDuringLibraryScan>
+      <SelectedSubtitlesLibraries />
+      <SelectedAttachmentsLibraries />
+      <SelectedCodecs>
+        <string>ass</string>
+        <string>DVDSUB</string>
+        <string>subrip</string>
+        <string>PGSSUB</string>
+        <string>DVBSUB</string>
+        <string>eia_608</string>
+        <string>jacosub</string>
+        <string>microdvd</string>
+        <string>mov_text</string>
+        <string>mpl2</string>
+        <string>pjs</string>
+        <string>realtext</string>
+        <string>sami</string>
+        <string>stl</string>
+        <string>subviewer</string>
+        <string>subviewer1</string>
+        <string>text</string>
+        <string>vplayer</string>
+        <string>webvtt</string>
+        <string>xsub</string>
+      </SelectedCodecs>
+      <IsAdvancedMode>false</IsAdvancedMode>
+      <IncludeTextSubtitles>true</IncludeTextSubtitles>
+      <IncludeGraphicalSubtitles>{{ $includeGraphical }}</IncludeGraphicalSubtitles>
+    </PluginConfiguration>
+    EOF
+
+    {{- if $extractOnStartup }}
+    cat > "$TASK_DIR/57c13bea-bcf2-2297-adf3-d1bcacabf4d7.js" <<'EOF'
+    [{"Type":"StartupTrigger"},{"Type":"IntervalTrigger","IntervalTicks":{{ $ticks }}}]
+    EOF
+    {{- else }}
+    cat > "$TASK_DIR/57c13bea-bcf2-2297-adf3-d1bcacabf4d7.js" <<'EOF'
+    [{"Type":"IntervalTrigger","IntervalTicks":{{ $ticks }}}]
+    EOF
+    {{- end }}
+
+    chown -R "${PUID:-1000}:${PGID:-1000}" "$DATA/plugins" "$TASK_DIR" 2>/dev/null || true
+    echo "==> Jellyfin subtitle pre-extraction configured (readrate {{ $readRate }}x)"
+{{- end }}

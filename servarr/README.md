@@ -34,6 +34,7 @@ The **chart source** is Apache-2.0, part of umkim-thin.
 | Bindery | MIT |
 | Calibre-Web Automated | GPL-3.0 |
 | Jellyfin LDAP plugin | MIT |
+| Jellyfin Subtitle Extract plugin | GPL-3.0 |
 | LinuxServer.io image packaging | GPL-3.0 |
 
 See [`../LICENSES.md`](../LICENSES.md) for sources and notices.
@@ -46,6 +47,24 @@ Each app keeps its configuration on its `<app>-config` PVC, mounted at
 UID 1000). When upgrading from a chart before 0.3.3, copy the old container's
 `/app/config` onto the PVC **before** the upgrade; otherwise Seerr starts at
 first-run setup and only the copy can restore it.
+
+## Jellyfin subtitle extraction and playback stalls
+
+`apps.jellyfin.subtitleExtraction.enabled` (default `true`) installs the
+official **Subtitle Extract** plugin during Jellyfin's init container and
+pre-extracts embedded text subtitles on a schedule. It also mounts a small
+ffmpeg wrapper and sets Jellyfin's `FFMPEG_PATH` so on-the-fly subtitle
+extraction is capped at `readRate`× realtime (`-readrate 8` by default).
+
+This exists because Jellyfin reads the entire media file to extract embedded
+subtitles; on shared storage (the NFS media volume backed by an HDD) that
+concurrent read competes with the DirectStream playback read and causes brief
+playback stalls (1–3 seconds, typically on the first play of an uncached
+episode/movie). Pre-extracting moves the read off the playback path, and the
+wrapper caps any remaining extraction. Graphical/image subtitles are skipped
+(the plugin default would extract large PGS tracks); switch
+`includeGraphicalSubtitles` to `true` if those are needed. The scheduled task
+runs on startup and every `intervalMinutes` (default 60).
 
 ## Bootstrap
 
