@@ -139,7 +139,12 @@ apps:
   qbittorrent:
     enabled: true
     image: lscr.io/linuxserver/qbittorrent
-    tag: "5.3.1"
+    # Keep the libtorrent 1.2 build. qBittorrent 5.3.1's default libtorrent
+    # 2.1.3 build can finish a download on disk yet stay in stalledDL with
+    # progress >100% ("Unexpected data detected"), so Radarr never imports it
+    # (qBittorrent issue #25123). The -libtorrentv1 tag is the same qBittorrent
+    # 5.3.1 release against libtorrent 1.2.20 and keeps the config schema.
+    tag: "5.3.1-libtorrentv1"
     port: 8080
     servicePort: 80
     # The bootstrap's Prowlarr download-client hardcodes port 8080, so expose it too.

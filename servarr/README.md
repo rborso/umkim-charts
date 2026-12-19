@@ -39,6 +39,17 @@ The **chart source** is Apache-2.0, part of umkim-thin.
 
 See [`../LICENSES.md`](../LICENSES.md) for sources and notices.
 
+## qBittorrent image pin
+
+`apps.qbittorrent.tag` stays on the `5.3.1-libtorrentv1` LinuxServer build
+(qBittorrent 5.3.1 with libtorrent 1.2.20), not the default libtorrent 2.1.3
+build. libtorrent 2.1.x can count a finished download as >100% complete while
+unverified, leaving the torrent in `stalledDL` so Radarr/Sonarr never import
+it (qBittorrent issue #25123). The `-libtorrentv1` tag avoids the bug without a
+qBittorrent config downgrade; raise the tag again only once a 5.3.x release
+ships the libtorrent fix. Also cap `bootstrap.qbittorrentLimits.maxActiveDownloads`
+for single-HDD/NFS media volumes so a large batch does not overload storage I/O.
+
 ## Persistence
 
 Each app keeps its configuration on its `<app>-config` PVC, mounted at
