@@ -58,7 +58,8 @@ data:
           fi
           (umask 077; printf '%s' "$token" > "$token_file") 2>/dev/null || true
         fi
-        if sessions="$(curl -fsS -m 5 -H "X-Emby-Token: $token" "$api_base/Sessions" 2>/dev/null)"; then
+        session_auth="MediaBrowser Client=\"umkim-thin\", Device=\"subtitle-pacer\", DeviceId=\"umkim-thin-subtitle-pacer\", Version=\"1.0\", Token=\"$token\""
+        if sessions="$(curl -fsS -m 5 -H "Authorization: $session_auth" -H "X-Emby-Token: $token" "$api_base/Sessions" 2>/dev/null)"; then
           if printf '%s' "$sessions" | grep -Eq '"NowPlayingItem"[[:space:]]*:[[:space:]]*\{'; then
             sleep {{ $pollSeconds }}
             continue
