@@ -239,9 +239,27 @@ spec:
             {{- end }}
             {{- if and $jfSubEnabled (not (hasKey ($app.env | default dict) "FFMPEG_PATH")) }}
             # LinuxServer's Jellyfin init uses FFMPEG_PATH when the file exists;
-            # the mounted wrapper caps subtitle-extraction reads at readRate.
+            # the mounted wrapper gates subtitle extraction on playback state.
             - name: FFMPEG_PATH
               value: /opt/jellyfin-subtitles/ffmpeg
+            {{- end }}
+            {{- if and $jfSubEnabled (dig "subtitleExtraction" "pauseDuringPlayback" true $app) }}
+            # The subtitle wrapper queries Jellyfin's local /Sessions API with
+            # these bootstrap credentials and waits while a playback is active.
+            - name: JELLYFIN_SUBTITLES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.bootstrap.secretName | default (printf "%s-bootstrap" $.Release.Name) }}
+                  key: JELLYFIN_ADMIN_USER
+                  optional: true
+            - name: JELLYFIN_SUBTITLES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.bootstrap.secretName | default (printf "%s-bootstrap" $.Release.Name) }}
+                  key: JELLYFIN_ADMIN_PASSWORD
+                  optional: true
+            - name: JELLYFIN_SUBTITLES_URL
+              value: "http://127.0.0.1:{{ $app.port }}"
             {{- end }}
             {{- if eq $name "bindery" }}
             # Pin the listen port in the template, not only in values: a

@@ -64,18 +64,32 @@ first-run setup and only the copy can restore it.
 `apps.jellyfin.subtitleExtraction.enabled` (default `true`) installs the
 official **Subtitle Extract** plugin during Jellyfin's init container and
 pre-extracts embedded text subtitles on a schedule. It also mounts a small
-ffmpeg wrapper and sets Jellyfin's `FFMPEG_PATH` so on-the-fly subtitle
-extraction is capped at `readRate`× realtime (`-readrate 8` by default).
+ffmpeg wrapper and sets Jellyfin's `FFMPEG_PATH`.
 
 This exists because Jellyfin reads the entire media file to extract embedded
 subtitles; on shared storage (the NFS media volume backed by an HDD) that
 concurrent read competes with the DirectStream playback read and causes brief
 playback stalls (1–3 seconds, typically on the first play of an uncached
-episode/movie). Pre-extracting moves the read off the playback path, and the
-wrapper caps any remaining extraction. Graphical/image subtitles are skipped
-(the plugin default would extract large PGS tracks); switch
-`includeGraphicalSubtitles` to `true` if those are needed. The scheduled task
-runs on startup and every `intervalMinutes` (default 60).
+episode/movie).
+
+The wrapper does **not** throttle extraction with a fixed low `-readrate`:
+that made 55-minute episodes take longer than Jellyfin's default 30-minute
+`SubtitleExtractionTimeoutMinutes`, so every file failed at 30 minutes,
+partial `.srt` files were deleted, the task retried the next file, and
+playback fell back to on-the-fly extraction again. Instead:
+
+- Before extracting subtitles, the wrapper checks Jellyfin's local
+  `/Sessions` API (using the bootstrap Secret's admin credentials) and waits
+  while any `NowPlayingItem` session is active. Extraction then runs at full
+  speed only when nobody is watching, so it cannot starve playback I/O.
+- The init container raises `SubtitleExtractionTimeoutMinutes` in
+  `/config/encoding.xml` (`timeoutMinutes`, default 360) so a large file is
+  not killed and its partial cache deleted.
+- `readRate` remains available as an optional ffmpeg `-readrate` cap (`0`
+  by default, meaning full speed).
+- Graphical/image subtitles are skipped (the plugin default would extract
+  large PGS tracks); switch `includeGraphicalSubtitles` to `true` if needed.
+  The scheduled task runs on startup and every `intervalMinutes` (default 60).
 
 ## Bootstrap
 

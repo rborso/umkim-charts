@@ -182,9 +182,19 @@ apps:
       # sha256 of the zip above; a mismatch keeps the existing plugin rather
       # than unpacking an unexpected artifact (and does not block Jellyfin).
       pluginSha256: "ed8868024721c9322bc58c2378f19649921d45d0642d764d726a025356321185"
-      # Cap extraction input read speed (ffmpeg -readrate) so it cannot starve
-      # playback reads on the shared media volume. 0 would disable the cap.
-      readRate: 8
+      # Do not run subtitle extraction while a playback session is active:
+      # the wrapper waits for Jellyfin's local /Sessions to report no
+      # NowPlayingItem, then lets ffmpeg read the media file at full speed.
+      # This keeps proactive extraction from competing with playback on the
+      # shared NFS/HDD volume without slowing extraction past its timeout.
+      pauseDuringPlayback: true
+      playbackPollSeconds: 10
+      # Jellyfin kills and deletes an extraction after this many minutes
+      # (default 30). Large read-rate-limited extractions were being killed
+      # and retried every 30 minutes, so the cache never filled.
+      timeoutMinutes: 360
+      # Optional ffmpeg -readrate cap; 0 (default) extracts at full speed.
+      readRate: 0
       # Run the proactive Extract Subtitles task this often, plus on startup.
       intervalMinutes: 60
       extractOnStartup: true

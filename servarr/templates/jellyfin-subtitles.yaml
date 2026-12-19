@@ -5,7 +5,10 @@
 {{- $pluginVersion := $s.pluginVersion | default "8.0.0.0" }}
 {{- $pluginUrl := $s.pluginUrl | default "https://github.com/jellyfin/jellyfin-plugin-subtitleextract/releases/download/v8/subtitle-extract_8.0.0.0.zip" }}
 {{- $pluginSha256 := $s.pluginSha256 | default "ed8868024721c9322bc58c2378f19649921d45d0642d764d726a025356321185" }}
-{{- $readRate := $s.readRate | default 8 }}
+{{- $readRate := int ($s.readRate | default 0) }}
+{{- $pauseDuringPlayback := ternary $s.pauseDuringPlayback true (hasKey $s "pauseDuringPlayback") }}
+{{- $pollSeconds := int ($s.playbackPollSeconds | default 10) }}
+{{- $timeoutMinutes := int ($s.timeoutMinutes | default 360) }}
 {{- $intervalMinutes := $s.intervalMinutes | default 60 }}
 {{- $extractOnStartup := ternary $s.extractOnStartup true (hasKey $s "extractOnStartup") }}
 {{- $extractDuringLibraryScan := ternary $s.extractDuringLibraryScan false (hasKey $s "extractDuringLibraryScan") }}
@@ -20,23 +23,59 @@ metadata:
 data:
   # Jellyfin subtitle extraction reads the entire media file. On shared storage
   # (NFS/HDD) that concurrent read starves playback and causes brief stalls.
-  # The wrapper caps extraction read rate; the other Jellyfin ffmpeg calls pass
-  # through unchanged. Both files live in the mounted ConfigMap so Jellyfin's
-  # derived ffprobe path has a matching executable sibling.
+  # The wrapper waits for playback to finish before extracting, then lets
+  # ffmpeg run at full speed; other Jellyfin ffmpeg calls pass through
+  # unchanged. Both files live in the mounted ConfigMap so Jellyfin's derived
+  # ffprobe path has a matching executable sibling.
   ffmpeg: |
     #!/bin/sh
     REAL=/usr/lib/jellyfin-ffmpeg/ffmpeg
+    is_sub_extract=0
     for arg in "$@"; do
       case "$arg" in
-        *"/data/subtitles/"*)
-{{- if $readRate }}
-          exec "$REAL" -readrate {{ $readRate }} "$@"
-{{- else }}
-          exec "$REAL" "$@"
-{{- end }}
-          ;;
+        *"/data/subtitles/"*) is_sub_extract=1 ;;
       esac
     done
+{{- if $pauseDuringPlayback }}
+    # Wait for active playback to finish before reading a whole media file for
+    # subtitle extraction. Query Jellyfin's local /Sessions API with the
+    # bootstrap admin credentials; if the check fails, fall through so a
+    # broken local API never blocks extraction forever.
+    if [ "$is_sub_extract" = 1 ] && [ -n "${JELLYFIN_SUBTITLES_PASSWORD:-}" ]; then
+      token_file="/tmp/.jellyfin-subtitles-token"
+      api_base="${JELLYFIN_SUBTITLES_URL:-http://127.0.0.1:8096}"
+      esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+      failures=0
+      while [ "$failures" -lt 3 ]; do
+        token="$(cat "$token_file" 2>/dev/null || true)"
+        if [ -z "$token" ]; then
+          body="$(printf '{"Username":"%s","Pw":"%s"}' "$(esc "${JELLYFIN_SUBTITLES_USER:-}")" "$(esc "$JELLYFIN_SUBTITLES_PASSWORD")")"
+          auth='MediaBrowser Client="umkim-thin", Device="subtitle-pacer", DeviceId="umkim-thin-subtitle-pacer", Version="1.0"'
+          resp="$(curl -sS -m 5 -X POST -H 'Content-Type: application/json' -H "Authorization: $auth" -H "X-Emby-Authorization: $auth" --data "$body" "$api_base/Users/AuthenticateByName" 2>/dev/null || true)"
+          token="$(printf '%s' "$resp" | sed -n 's/.*"AccessToken":"\([^"]*\)".*/\1/p')"
+          if [ -z "$token" ]; then
+            failures=$((failures + 1)); sleep 1; continue
+          fi
+          (umask 077; printf '%s' "$token" > "$token_file") 2>/dev/null || true
+        fi
+        if sessions="$(curl -fsS -m 5 -H "X-Emby-Token: $token" "$api_base/Sessions" 2>/dev/null)"; then
+          if printf '%s' "$sessions" | grep -Eq '"NowPlayingItem"[[:space:]]*:[[:space:]]*\{'; then
+            sleep {{ $pollSeconds }}
+            continue
+          fi
+          break
+        fi
+        rm -f "$token_file"
+        failures=$((failures + 1))
+        sleep 1
+      done
+    fi
+{{- end }}
+{{- if gt $readRate 0 }}
+    if [ "$is_sub_extract" = 1 ]; then
+      exec "$REAL" -readrate {{ $readRate }} "$@"
+    fi
+{{- end }}
     exec "$REAL" "$@"
   ffprobe: |
     #!/bin/sh
@@ -114,6 +153,18 @@ data:
     EOF
     {{- end }}
 
+    ENC=/config/encoding.xml
+    if [ -f "$ENC" ] && [ {{ $timeoutMinutes }} -gt 0 ]; then
+      if grep -q '<SubtitleExtractionTimeoutMinutes>' "$ENC"; then
+        sed "s|<SubtitleExtractionTimeoutMinutes>[^<]*</SubtitleExtractionTimeoutMinutes>|<SubtitleExtractionTimeoutMinutes>{{ $timeoutMinutes }}</SubtitleExtractionTimeoutMinutes>|" "$ENC" > "$ENC.tmp"
+      else
+        awk -v t="{{ $timeoutMinutes }}" '/<\/EncodingOptions>/ && !done { print "  <SubtitleExtractionTimeoutMinutes>" t "</SubtitleExtractionTimeoutMinutes>"; done=1 } { print }' "$ENC" > "$ENC.tmp"
+      fi
+      mv "$ENC.tmp" "$ENC"
+      chown "${PUID:-1000}:${PGID:-1000}" "$ENC" 2>/dev/null || true
+      echo "==> Jellyfin subtitle extraction timeout set to {{ $timeoutMinutes }} minutes"
+    fi
+
     chown -R "${PUID:-1000}:${PGID:-1000}" "$DATA/plugins" "$TASK_DIR" 2>/dev/null || true
-    echo "==> Jellyfin subtitle pre-extraction configured (readrate {{ $readRate }}x)"
+    echo "==> Jellyfin subtitle pre-extraction configured"
 {{- end }}
